@@ -45,6 +45,8 @@ defmodule ExpertDialyzerTest do
     assert [_ | _] = Path.wildcard(Path.join(request.storage_path, "*plt*"))
   end
 
+  # Only incremental mode writes this PLT, and it needs Erlang/OTP 26.
+  @tag skip: System.otp_release() < "26"
   test "ignores the PLT of a run that stopped while writing it", %{request: request} do
     ExpertDialyzer.analyze(request)
     [plt] = Path.wildcard(Path.join(request.storage_path, "iplt-*"))
