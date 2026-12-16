@@ -7,7 +7,7 @@ Dialyzer's warnings show up in your editor after each build.
 > [!IMPORTANT]
 >
 > ExpertDialyzer needs a version of Expert with extensions, which is not
-> released yet.
+> released yet. See [expert-lsp/expert#1077](https://github.com/expert-lsp/expert/pull/1077).
 
 ## Installation
 
