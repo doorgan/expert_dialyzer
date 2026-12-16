@@ -73,6 +73,22 @@ defmodule ExpertDialyzerTest do
   end
 
   test "builds Dialyxir's PLTs without incremental mode", %{request: request, ebin: ebin} do
+    assert [{:warn_contract_types, _location, {:invalid_contract, _arguments}}] =
+             classic(request, ebin)
+
+    assert [_ | _] = Path.wildcard(Path.join(request.storage_path, "erlang-*_deps.plt"))
+  end
+
+  test "builds Dialyxir's incomplete PLTs again", %{request: request, ebin: ebin} do
+    classic(request, ebin)
+
+    for plt <- Path.wildcard(Path.join(request.storage_path, "erlang-*.plt")) do
+      File.write!(plt, "incomplete")
+      assert [_warning] = classic(request, ebin)
+    end
+  end
+
+  defp classic(request, ebin) do
     analysis = %{
       storage_path: request.storage_path,
       plt_apps: [],
@@ -81,10 +97,7 @@ defmodule ExpertDialyzerTest do
       flags: []
     }
 
-    assert [{:warn_contract_types, _location, {:invalid_contract, _arguments}}] =
-             Analysis.run(analysis, :classic)
-
-    assert [_ | _] = Path.wildcard(Path.join(request.storage_path, "erlang-*_deps.plt"))
+    Analysis.run(analysis, :classic)
   end
 
   defp compile(directory, file) do

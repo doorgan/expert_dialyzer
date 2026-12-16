@@ -54,6 +54,11 @@ defmodule ExpertDialyzer.Analysis do
     elixir_plt = "#{prefix}_elixir-#{System.version()}.plt"
     deps_plt = "#{prefix}_elixir-#{System.version()}_deps.plt"
 
+    # Dialyzer can stop while it writes a PLT, and Dialyxir raises for an incomplete one.
+    for plt <- [erlang_plt, elixir_plt, deps_plt],
+        match?({:error, :not_valid}, :dialyzer.plt_info(String.to_charlist(plt))),
+        do: File.rm!(plt)
+
     Dialyxir.Plt.check([
       {deps_plt, analysis.plt_apps ++ @elixir_apps ++ @erlang_apps},
       {elixir_plt, @elixir_apps},
