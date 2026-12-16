@@ -28,7 +28,7 @@ defmodule ExpertDialyzerTest do
     assert diagnostic.path == path
     assert diagnostic.range.start.line == 2
     assert diagnostic.severity == :warning
-    assert diagnostic.message =~ "@spec"
+    assert diagnostic.message =~ "success typing"
   end
 
   test "finds the files of umbrella children", %{request: request} do
