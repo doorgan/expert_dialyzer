@@ -1,0 +1,22 @@
+name: Conventional Commits
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  conventional-commits:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: OneGlobe/actions-conventional-commits@5680a30e0cf62c896d941a9b606206bdaa77dbb7 # v1.5
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          allowed-commit-types: "build,chore,ci,docs,feat,fix,merge,perf,refactor,revert,style,test"
+          include-commits: "true"
+          allow-merge-commits: "false"
