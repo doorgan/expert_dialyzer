@@ -13,12 +13,11 @@ defmodule ExpertDialyzer.Analysis do
     leader = Process.group_leader()
     Process.group_leader(self(), io)
 
-    try do
-      if mode == :incremental, do: incremental(analysis), else: classic(analysis)
-    after
-      Process.group_leader(self(), leader)
-      StringIO.close(io)
-    end
+    warnings = if mode == :incremental, do: incremental(analysis), else: classic(analysis)
+
+    Process.group_leader(self(), leader)
+    StringIO.close(io)
+    warnings
   end
 
   # Incremental mode keeps the analysis of every module in one PLT, and analyzes
@@ -26,15 +25,24 @@ defmodule ExpertDialyzer.Analysis do
   defp incremental(analysis) do
     core_ebins = Enum.map(@erlang_apps ++ @elixir_apps, &ebin/1)
     iplt = Path.join(analysis.storage_path, "iplt-#{otp()}_elixir-#{System.version()}")
+    new_iplt = iplt <> ".new"
+    File.rm(new_iplt)
 
-    :dialyzer.run(
-      analysis_type: :incremental,
-      files_rec: charlists(Enum.uniq(core_ebins ++ analysis.plt_ebins ++ analysis.project_ebins)),
-      warning_files_rec: charlists(analysis.project_ebins),
-      from: :byte_code,
-      init_plt: String.to_charlist(iplt),
-      warnings: analysis.flags
-    )
+    warnings =
+      :dialyzer.run(
+        analysis_type: :incremental,
+        files_rec:
+          charlists(Enum.uniq(core_ebins ++ analysis.plt_ebins ++ analysis.project_ebins)),
+        warning_files_rec: charlists(analysis.project_ebins),
+        from: :byte_code,
+        init_plt: String.to_charlist(iplt),
+        output_plt: String.to_charlist(new_iplt),
+        warnings: analysis.flags
+      )
+
+    # Dialyzer can stop while it writes the PLT, and it can't read an incomplete one.
+    if File.exists?(new_iplt), do: File.rename!(new_iplt, iplt)
+    warnings
   end
 
   # Dialyxir builds each PLT on top of the smaller ones, so it only analyzes the

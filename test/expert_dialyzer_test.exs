@@ -45,9 +45,29 @@ defmodule ExpertDialyzerTest do
     assert [_ | _] = Path.wildcard(Path.join(request.storage_path, "*plt*"))
   end
 
+  test "ignores the PLT of a run that stopped while writing it", %{request: request} do
+    ExpertDialyzer.analyze(request)
+    [plt] = Path.wildcard(Path.join(request.storage_path, "iplt-*"))
+    File.write!(plt <> ".new", "incomplete")
+
+    for _run <- 1..2 do
+      assert %{diagnostics: [_diagnostic]} = ExpertDialyzer.analyze(request)
+    end
+  end
+
   test "skips the warnings that the ignore file lists", %{request: request} do
     File.write!(Path.join(request.root_path, ".dialyzer_ignore.exs"), "[~r/invalid_contract/]")
     assert %{diagnostics: []} = ExpertDialyzer.analyze(request)
+  end
+
+  test "skips the builds that a later one replaces", %{request: request} do
+    results =
+      1..3
+      |> Enum.map(fn _ -> Task.async(fn -> ExpertDialyzer.analyze(request) end) end)
+      |> Task.await_many(:infinity)
+
+    assert Enum.any?(results, &match?(%{diagnostics: [_]}, &1))
+    assert nil in results
   end
 
   test "builds Dialyxir's PLTs without incremental mode", %{request: request, ebin: ebin} do
@@ -78,16 +98,13 @@ defmodule ExpertDialyzerTest do
     # Mix compiles tests without debug info, which Dialyzer reads.
     options = Code.compiler_options()
     Code.compiler_options(debug_info: true)
+    on_exit(fn -> Code.compiler_options(options) end)
 
-    try do
-      # Elixir records the file relative to the directory it compiled in.
-      File.cd!(directory, fn ->
-        {:ok, [_module], _diagnostics} =
-          Kernel.ParallelCompiler.compile_to_path([file], ebin, return_diagnostics: true)
-      end)
-    after
-      Code.compiler_options(options)
-    end
+    # Elixir records the file relative to the directory it compiled in.
+    File.cd!(directory, fn ->
+      {:ok, [_module], _diagnostics} =
+        Kernel.ParallelCompiler.compile_to_path([file], ebin, return_diagnostics: true)
+    end)
 
     ebin
   end

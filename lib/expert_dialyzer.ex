@@ -2,7 +2,7 @@ defmodule ExpertDialyzer do
   @moduledoc "Reports Dialyzer warnings after each build."
 
   alias Dialyxir.FilterMap
-  alias Dialyxir.Formatter.Utils
+  alias Dialyxir.Formatter
   alias Dialyxir.Project
   alias ExpertDialyzer.Analysis
 
@@ -18,6 +18,16 @@ defmodule ExpertDialyzer do
   @dialyzer_apps [:dialyzer, :compiler, :syntax_tools]
 
   def analyze(request) do
+    build = make_ref()
+    Application.put_env(:expert_dialyzer, :latest_build, build)
+
+    # Runs write to the same PLT, so they take turns, and only the latest build matters.
+    :global.trans({__MODULE__, self()}, fn ->
+      if Application.get_env(:expert_dialyzer, :latest_build) == build, do: run(request)
+    end)
+  end
+
+  defp run(request) do
     config = Keyword.get(request.config, :dialyzer, [])
     project_apps = Enum.map(request.apps, &String.to_atom(&1.app))
     plt_apps = plt_apps(config, project_apps)
@@ -172,9 +182,9 @@ defmodule ExpertDialyzer do
     }
   end
 
-  defp message({_tag, _location, {name, arguments}} = warning) do
-    Utils.warning(name).format_long(arguments)
-  catch
-    _kind, _reason -> warning |> :dialyzer.format_warning() |> to_string()
+  # Dialyxir prints the location on the first line and a rule under the message.
+  defp message(warning) do
+    [_location, message] = warning |> Formatter.Dialyxir.format() |> String.split("\n", parts: 2)
+    message |> String.trim_trailing("_") |> String.trim()
   end
 end
