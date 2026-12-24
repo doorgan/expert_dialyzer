@@ -11,7 +11,7 @@ defmodule ExpertDialyzer do
   @expert_extension {:expert_extension_v1,
                      %{
                        facets: %{
-                         did_compile: [%{handler: {__MODULE__, :analyze, 1}, delay: 10_000}]
+                         did_compile: [%{handler: {__MODULE__, :analyze, 1}}]
                        }
                      }}
 
