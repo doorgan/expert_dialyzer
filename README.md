@@ -42,15 +42,15 @@ options from `:dialyzer` in `project/0` in your `mix.exs`: `:flags`,
 `:ignore_warnings`, `:plt_apps`, `:plt_add_apps`, `:plt_add_deps` and
 `:plt_ignore_apps`.
 
-Dialyzer runs once builds have stopped for 10 seconds. To change the delay, set
-it in milliseconds:
+Dialyzer runs after each build. To run it once builds have stopped for some
+time, set a delay in milliseconds:
 
 ```elixir
 def project do
   [
     app: :my_app,
     deps: deps(),
-    expert: [extensions: [expert_dialyzer: [did_compile: [delay: 30_000]]]]
+    expert: [extensions: [expert_dialyzer: [did_compile: [delay: 5_000]]]]
   ]
 end
 ```
